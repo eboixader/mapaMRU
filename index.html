@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Juego en Vila-real</title>
+    <!-- Carga de Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Carga de la fuente Inter de Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Librerías para el mapa interactivo (Leaflet.js) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Librería para generar PDFs (jsPDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        #map {
+            height: 70vh; /* Altura reducida para dejar espacio al informe */
+            width: 100%;
+            border-radius: 0.5rem;
+            cursor: crosshair;
+        }
+        #coords-box {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 401; /* Por encima del mapa pero debajo de otros elementos si es necesario */
+        }
+        .leaflet-popup-content-wrapper {
+            background-color: #f0f8ff;
+        }
+    </style>
+</head>
+<body class="bg-gray-800 text-white">
+    <div class="container mx-auto p-4 text-center">
+        <h1 class="text-3xl md:text-4xl font-bold mb-4">CSI Flors: Especial MRU</h1>
+        <p class="text-lg text-gray-300">Equipo, examinad las pruebas, resolved los casos y rellenad vuestro informe.</p>
+    </div>
+
+    <!-- Contenedor del mapa -->
+    <div class="w-full p-4 relative">
+        <div id="map" class="shadow-2xl border-4 border-cyan-400"></div>
+        <div id="coords-box" class="bg-white text-gray-800 p-2 rounded-md shadow-lg text-sm font-mono">
+            Haz clic para obtener coordenadas...
+        </div>
+    </div>
+
+    <!-- Sección para el Informe del Detective -->
+    <div id="informe-detective" class="container mx-auto p-4 -mt-4">
+        <div class="bg-gray-700 p-6 rounded-lg shadow-xl border-2 border-gray-600">
+            <h2 class="text-2xl font-bold text-cyan-400 mb-4 border-b-2 border-cyan-400 pb-2">Hoja de Informe del Detective</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Nombre del Detective -->
+                <div class="md:col-span-3">
+                    <label for="detective-name" class="block text-sm font-medium text-gray-300 mb-1">Nombre del Agente:</label>
+                    <input type="text" id="detective-name" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2 focus:border-cyan-500 focus:ring-cyan-500" placeholder="Tu nombre en clave...">
+                </div>
+                <!-- Pista Azul -->
+                <div>
+                    <label for="answer-blue" class="block text-sm font-medium text-gray-300 mb-1">Prueba del Coche (Azul):</label>
+                    <input type="text" id="answer-blue" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2" placeholder="Respuesta en m/s...">
+                </div>
+                <!-- Pista Verde -->
+                <div>
+                    <label for="answer-green" class="block text-sm font-medium text-gray-300 mb-1">Prueba a Pie (Verde):</label>
+                    <input type="text" id="answer-green" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2" placeholder="Respuesta en km/h...">
+                </div>
+                <!-- Pista Violeta -->
+                <div>
+                    <label for="answer-violet" class="block text-sm font-medium text-gray-300 mb-1">Prueba del Dron (Violeta):</label>
+                    <input type="text" id="answer-violet" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2" placeholder="Respuesta en m/min...">
+                </div>
+                <!-- Pista Negra -->
+                <div>
+                    <label for="answer-black" class="block text-sm font-medium text-gray-300 mb-1">Prueba de la Lancha (Negra):</label>
+                    <input type="text" id="answer-black" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2" placeholder="Respuesta en nudos...">
+                </div>
+                <!-- Pista Amarilla -->
+                <div>
+                    <label for="answer-yellow" class="block text-sm font-medium text-gray-300 mb-1">Prueba del Patinete (Amarilla):</label>
+                    <input type="text" id="answer-yellow" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2" placeholder="Respuesta en km/h...">
+                </div>
+                 <!-- Pista Gris -->
+                <div>
+                    <label for="answer-grey" class="block text-sm font-medium text-gray-300 mb-1">Prueba del Helicóptero (Gris):</label>
+                    <input type="text" id="answer-grey" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2" placeholder="Respuesta en m/s...">
+                </div>
+                <!-- Pista Naranja -->
+                <div>
+                    <label for="answer-orange" class="block text-sm font-medium text-gray-300 mb-1">Prueba de la Montaña (Naranja):</label>
+                    <input type="text" id="answer-orange" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2" placeholder="Respuesta en km/min...">
+                </div>
+                 <!-- Pista Dorada -->
+                <div>
+                    <label for="answer-gold" class="block text-sm font-medium text-gray-300 mb-1">Prueba Final (Dorada):</label>
+                    <input type="text" id="answer-gold" class="w-full bg-gray-800 text-white border-2 border-gray-600 rounded-md p-2" placeholder="Respuesta en m/s...">
+                </div>
+            </div>
+            <!-- Botón para generar PDF -->
+            <div class="mt-8 text-center">
+                <button id="generate-pdf" class="bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                    Generar y Descargar Informe PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CÓDIGO DEL MAPA ---
+        const map = L.map('map').setView([40.2, -0.1], 10); // Vista alejada para incluir la nueva pista
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+        L.control.scale({ imperial: false }).addTo(map);
+        const createIcon = (color) => new L.Icon({
+            iconUrl: `https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-${color}.png`,
+            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+            iconSize: [25, 41], iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41]
+        });
+        const iconColors = { red: 'red', blue: 'blue', green: 'green', violet: 'violet', black: 'black', yellow: 'yellow', grey: 'grey', orange: 'orange', gold: 'gold' };
+        const icons = Object.keys(iconColors).reduce((acc, color) => { acc[color] = createIcon(color); return acc; }, {});
+        
+        // --- DATOS DE LAS PISTAS CON UNIDADES VARIADAS ---
+        const markersData = [
+            { coords: [39.93798, -0.10229], icon: icons.red, popup: "<div class='p-1 text-center'><b class='text-lg text-red-800'>Lugar del robo</b><hr class='my-1'><p class='text-gray-700'>Aquí empezó todo.</p></div>" },
+            { coords: [39.93850, -0.10150], icon: icons.blue, popup: "<div class='p-1 text-left'><b class='text-lg text-blue-900'>Informe de Tráfico: Coche Sospechoso</b><hr class='my-1'><p class='text-gray-800'>Una cámara grabó al coche recorrer <b>0.04 kilómetros</b> en <b>2000 milisegundos</b>.</p><p class='text-gray-800 mt-2'><b>Misión:</b> ¿Velocidad constante en <b>m/s</b>?</p></div>" },
+            { coords: [39.9370, -0.1028], icon: icons.green, popup: "<div class='p-1 text-left'><b class='text-lg' style='color: #2E7D32;'>Testimonio: Huida a Pie</b><hr class='my-1'><p class='text-gray-800'>Un testigo vio a un sospechoso correr <b>5000 centímetros</b> entre dos farolas en <b>8 segundos</b>.</p><p class='text-gray-800 mt-2'><b>Misión:</b> ¿Velocidad constante en <b>km/h</b>?</p></div>" },
+            { coords: [39.9338, -0.1065], icon: icons.violet, popup: "<div class='p-1 text-left'><b class='text-lg' style='color: #6d28d9;'>Informe: Dron</b><hr class='my-1'><p class='text-gray-800'>El dron siguió al sospechoso <b>0.3 kilómetros</b> en <b>15 segundos</b>.</p><p class='text-gray-800 mt-2'><b>Misión:</b> ¿Velocidad media en <b>m/min</b>?</p></div>" },
+            { coords: [39.9165, -0.0850], icon: icons.black, popup: "<div class='p-1 text-left'><b class='text-lg' style='color: #000;'>Alerta en el Río</b><hr class='my-1'><p class='text-gray-800'>Una lancha de <b>5 metros</b> tardó <b>1 segundo</b> en pasar bajo un puente.</p><p class='text-gray-800 mt-2'><b>Misión:</b> ¿Velocidad en <b>nudos</b>? <br><small>(Dato: 1 nudo ≈ 1.852 km/h)</small></p></div>" },
+            { coords: [39.9395, -0.1080], icon: icons.yellow, popup: "<div class='p-1 text-left'><b class='text-lg' style='color: #ca8a04;'>Registro: Patinete</b><hr class='my-1'><p class='text-gray-800'>Detectado en un carril bici de <b>25 metros</b> durante <b>5 segundos</b>.</p><p class='text-gray-800 mt-2'><b>Misión:</b> ¿Velocidad media en <b>km/h</b>?</p></div>" },
+            { coords: [39.9190, -0.1250], icon: icons.grey, popup: "<div class='p-1 text-left'><b class='text-lg' style='color: #4b5563;'>Informe Aéreo</b><hr class='my-1'><p class='text-gray-800'>Un helicóptero descendió <b>0.15 kilómetros</b> en <b>0.5 minutos</b>.</p><p class='text-gray-800 mt-2'><b>Misión:</b> ¿Velocidad de descenso en <b>m/s</b>?</p></div>" },
+            { coords: [40.045, -0.055], icon: icons.orange, popup: "<div class='p-1 text-left'><b class='text-lg' style='color: #f97316;'>Satélite Espía: Huida a la Montaña</b><hr class='my-1'><p class='text-gray-800'>Un satélite detectó un vehículo. Recorrió <b>3000 metros</b> en <b>120 segundos</b>.</p><p class='text-gray-800 mt-2'><b>Misión:</b> ¿Velocidad media en <b>km/min</b>?</p></div>" },
+            { coords: [40.619, -0.101], icon: icons.gold, popup: "<div class='p-1 text-left'><b class='text-lg' style='color: #b45309;'>LA PISTA DEFINITIVA: Aeródromo Secreto</b><hr class='my-1'><p class='text-gray-800'>Un avión de huida recorrió la pista de <b>1.8 kilómetros</b> en <b>1.5 minutos</b> antes de despegar.</p><p class='text-gray-800 mt-2'><b>Misión:</b> ¿Velocidad media en <b>m/s</b>? Esta velocidad identificará al sindicato del crimen.</p></div>" }
+        ];
+        markersData.forEach(data => L.marker(data.coords, { icon: data.icon }).addTo(map).bindPopup(data.popup));
+        const coordsBox = document.getElementById('coords-box');
+        const popup = L.popup();
+        function onMapClick(e) {
+            const lat = e.latlng.lat.toFixed(5);
+            const lng = e.latlng.lng.toFixed(5);
+            popup.setLatLng(e.latlng).setContent(`Coordenadas:<br>[${lat}, ${lng}]`).openOn(map);
+            coordsBox.innerHTML = `Último clic: <br><b>[${lat}, ${lng}]</b>`;
+        }
+        map.on('click', onMapClick);
+
+        // --- CÓDIGO PARA GENERAR PDF ---
+        document.getElementById('generate-pdf').addEventListener('click', () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Recoger datos del formulario
+            const detectiveName = document.getElementById('detective-name').value || 'Agente Anónimo';
+            const answers = {
+                blue: document.getElementById('answer-blue').value || 'Sin respuesta',
+                green: document.getElementById('answer-green').value || 'Sin respuesta',
+                violet: document.getElementById('answer-violet').value || 'Sin respuesta',
+                black: document.getElementById('answer-black').value || 'Sin respuesta',
+                yellow: document.getElementById('answer-yellow').value || 'Sin respuesta',
+                grey: document.getElementById('answer-grey').value || 'Sin respuesta',
+                orange: document.getElementById('answer-orange').value || 'Sin respuesta',
+                gold: document.getElementById('answer-gold').value || 'Sin respuesta'
+            };
+
+            // Diseñar el PDF
+            doc.setFontSize(22);
+            doc.text("INFORME DE CASO: CSI FLORS", 105, 20, { align: 'center' });
+            doc.setFontSize(14);
+            doc.text(`Agente a cargo: ${detectiveName}`, 20, 40);
+            doc.setLineWidth(0.5);
+            doc.line(20, 45, 190, 45);
+            doc.setFontSize(12);
+            let y = 60;
+            const addAnswer = (label, answer, unit) => {
+                doc.setFont('helvetica', 'bold');
+                doc.text(label, 20, y);
+                doc.setFont('helvetica', 'normal');
+                doc.text(answer + " " + unit, 25, y + 7);
+                y += 18;
+            };
+
+            addAnswer("Prueba del Coche (Azul):", answers.blue, "m/s");
+            addAnswer("Prueba a Pie (Verde):", answers.green, "km/h");
+            addAnswer("Prueba del Dron (Violeta):", answers.violet, "m/min");
+            addAnswer("Prueba de la Lancha (Negra):", answers.black, "nudos");
+            addAnswer("Prueba del Patinete (Amarilla):", answers.yellow, "km/h");
+            addAnswer("Prueba del Helicóptero (Gris):", answers.grey, "m/s");
+            addAnswer("Prueba de la Montaña (Naranja):", answers.orange, "km/min");
+            addAnswer("Prueba Final (Dorada):", answers.gold, "m/s");
+            
+            // Guardar el PDF
+            doc.save(`informe_csi_flors_${detectiveName.replace(/ /g, '_')}.pdf`);
+        });
+    </script>
+</body>
+</html>
